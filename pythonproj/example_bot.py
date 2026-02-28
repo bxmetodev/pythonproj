@@ -3,7 +3,9 @@
 import discord
 import os
 import csv
+import requests
 from dotenv import load_dotenv
+from strava_oauth import get_authorization_url, make_strava_request
 
 load_dotenv()
 
@@ -36,6 +38,22 @@ def read_spending_csv(filename='spending.csv'):
     except Exception as e:
         return f"Error reading file: {str(e)}"
 
+def get_strava_athlete():
+    """Fetch athlete data from Strava API using OAuth 2."""
+    try:
+        data = make_strava_request('/athlete')
+        if data:
+            return f"**Strava Athlete Info:**\n" \
+                   f"Name: {data.get('firstname')} {data.get('lastname')}\n" \
+                   f"City: {data.get('city')}\n" \
+                   f"State: {data.get('state')}\n" \
+                   f"Country: {data.get('country')}\n" \
+                   f"Total Followers: {data.get('follower_count')}"
+        else:
+            return "Error: Could not fetch Strava data. Please authorize first with `$strava_auth`"
+    except Exception as e:
+        return f"Error fetching Strava data: {str(e)}"
+
 @client.event
 async def on_ready():
     print(f'We have logged in as {client.user}')
@@ -54,6 +72,17 @@ async def on_message(message):
         chunks = [spending_report[i:i+1900] for i in range(0, len(spending_report), 1900)]
         for chunk in chunks:
             await message.channel.send(chunk)
+    
+    if message.content.startswith('$strava'):
+        strava_info = get_strava_athlete()
+        await message.channel.send(strava_info)
+    
+    if message.content.startswith('$strava_auth'):
+        auth_url = get_authorization_url()
+        await message.channel.send(
+            f"Click here to authorize Strava:\n{auth_url}\n\n"
+            f"After authorizing, your tokens will be saved."
+        )
 
 token = os.getenv('DISCORD_TOKEN')
 if not token:
