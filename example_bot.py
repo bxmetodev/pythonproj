@@ -79,7 +79,7 @@ async def on_message(message):
             f"After authorizing, your tokens will be saved."
         )
 
-    if message.content.startswith('$strava'):
+    elif message.content.startswith('$strava'):
         strava_info = get_strava_athlete()
         await message.channel.send(strava_info)
 
